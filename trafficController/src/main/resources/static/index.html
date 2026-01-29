@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>ghost Traffic Controller</title>
+	<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+	<style>
+		body { background: #1a1a1a; color: white; font-family: sans-serif; text-align: center; }
+		canvas { background: #333; border: 2px solid #555; display: block; margin: 20px auto; border-radius: 8px; }
+		h1 { color: #00FF00; text-shadow: 0 0 10px #00FF00; }
+	</style>
+</head>
+<body>
+	<h1>GHOST TRAFFIC CONTROLLER</h1>
+	<p>Real-Time Java Engine Status: <span id="status" style="color: red;">Disconnected</span></p>
+	<canvas id="cityMap" width="1000" height="500"></canvas>
+	
+	<script>
+		const canvas = document.getElementById('cityMap');
+		const ctx = canvas.getContext('2d');
+		let stompClient = null;
+		function connect(){
+			//Connect to the endPoint we Defined in the WebSocketConfig.java
+			const socket = new SockJS('/ghost-city-websocket');
+			stompClient = Stomp.over(socket);
+			
+			stompClient.connect({}, function(frame){
+				console.log('Connected: ' + frame);
+				document.getElementById('status').innerText = "Connected";
+				document.getElementById('status').style.color = "#00FF00";
+				
+				stompClient.subscribe('/topic/traffic', function(message){
+					const vehicles = JSON.parse(message.body);
+					drawCity(vehicles);
+				});
+			}, function(error){
+				console.log('STOMP error: ' + error);
+			});
+		}
+		
+		function drawCity(vehicles){
+			//clear the canvas for the next frame
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+			//Draw the "Road"
+			ctx.strokeStyle = "#444";
+			ctx.beginPath();
+			ctx.moveTo(0, 250);
+			ctx.lineTo(1000, 250);
+			ctx.stroke();
+			
+			//Draw each Ghost Car
+			vehicles.forEach(car =>{
+				ctx.fillStyle = "#00FF00";
+				
+				//Add a glow effect to make it look "Ghostly"
+				ctx.shadowBlur = 15;
+				ctx.shadowColor = "#00FF00";
+				
+				//Draw a rectangle for the car
+				ctx.fillRect(car.x, car.y - 10, 40, 20);
+				
+				ctx.shadowBlue = 0;
+			});
+		}
+		//start connection on the page load
+		connect();
+	</script>
+</body>
+</html>
